@@ -11,12 +11,22 @@ echo "Xcode Cloud post-clone: preparing Trio for team F84SBG2V78"
 
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 
+# Xcode Cloud may check out the commit without its branch. The app reads its
+# branch from git, so a detached checkout would show "detached". Put the
+# branch back.
+if [ -n "$CI_BRANCH" ]; then
+  git checkout -B "$CI_BRANCH"
+  echo "Xcode Cloud: on branch $CI_BRANCH"
+fi
+
 # Initialize git submodules (Xcode Cloud does not do this automatically)
 git submodule sync --recursive
 git submodule update --init --recursive
 
-# Apply submodule patches
-sh patches/apply_patches.sh
+# Apply submodule patches, if any are present
+if ls ./patches/*.patch > /dev/null 2>&1; then
+  git apply ./patches/*.patch --allow-empty -v --whitespace=fix
+fi
 
 # Keep the existing build-number offset for this fork.
 BUILD_NUMBER=$((100 + ${CI_BUILD_NUMBER:-0}))
